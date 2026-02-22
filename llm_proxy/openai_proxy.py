@@ -31,7 +31,6 @@ def health():
 @app.post("/v1/chat/completions")
 def chat_completions(req: ChatCompletionRequest):
     model = req.model or DEFAULT_MODEL
-    # aider/litellm may send "openai/qwen2.5:7b-instruct"
     if model and "/" in model:
         model = model.split("/")[-1]
 
@@ -74,8 +73,6 @@ def chat_completions(req: ChatCompletionRequest):
             "usage": {"prompt_tokens": None, "completion_tokens": None, "total_tokens": None},
             "latency_sec": round(time.time() - t0, 3),
         }
-
-    # all retries failed
     txt = "" if last_resp is None else last_resp.text
     code = 502 if last_resp is None else last_resp.status_code
     return {"error": {"message": f"Ollama error {code}: {txt}", "type": "ollama_error"}}

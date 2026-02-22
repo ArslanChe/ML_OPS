@@ -101,3 +101,4 @@ config.local.json
 *.backup
 *.bak
 .aider*
+/docs/AIDER_README.md

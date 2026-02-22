@@ -1,4 +1,4 @@
-## План реализации фичи «Dataset schema + validation» (вариант 2)
+## План реализации фичи «Dataset schema + validation» 
 
 Цель: добавить в API поддержку инференса и хранения схемы датасета по CSV через два эндпоинта:
 - `POST /datasets/{dataset_name}/infer_schema`
