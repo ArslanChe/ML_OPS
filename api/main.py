@@ -5,6 +5,7 @@ import os
 import subprocess
 import logging
 from pathlib import Path
+import json
 import pandas as pd
 import numpy as np
 from typing import Dict, Any, Optional
@@ -83,6 +84,11 @@ def download_dataset(filename: str):
     except Exception as e:
         logger.error(f"Download failed for {filename}: {str(e)}", exc_info=True)
         raise HTTPException(status_code=400, detail=f"Download failed: {str(e)}")
+
+
+# TODO (реализовать агентом по плану plans/dataset_schema_feature.md и AGENTS.md):
+# - POST /datasets/{dataset_name}/infer_schema: DVC pull при необходимости, читать CSV, строить schema {columns, dtypes}, сохранять в data/datasets/{dataset_name}.schema.json, возвращать JSON.
+# - GET /datasets/{dataset_name}/schema: читать data/datasets/{dataset_name}.schema.json, возвращать JSON или 404.
 
 
 @app.post("/models/train")

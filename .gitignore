@@ -100,3 +100,4 @@ config.local.json
 # Backup
 *.backup
 *.bak
+.aider*

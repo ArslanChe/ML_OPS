@@ -41,3 +41,12 @@ stop-all:
 	kubectl delete -f k8s/clearml-apiserver-alias.yaml -n clearml --ignore-not-found || true
 	kubectl delete -f k8s/clearml-config.yaml -n clearml --ignore-not-found || true
 	kubectl delete -f k8s/clearml-secure-configmap.yaml -n clearml --ignore-not-found || true
+
+lint:
+	ruff check llm_proxy scripts plans AGENTS.md API.md CHANGELOG.md
+
+format:
+	black llm_proxy scripts
+
+test:
+	bash scripts/smoke_test.sh
