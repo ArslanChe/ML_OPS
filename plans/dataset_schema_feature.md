@@ -87,17 +87,3 @@
 - Тесты:
   - Планируется запуск `make test` для выполнения smoke‑тестов.
 
----
-
-## Текст запроса для aider (скопировать в чат агента)
-
-Реализуй фичу «Dataset schema» по этому плану. В `api/main.py` после эндпоинта `GET /datasets/download/{filename}` добавь два эндпоинта:
-
-1. **POST /datasets/{dataset_name}/infer_schema**  
-   Найти файл датасета в `data/datasets` (по имени или по имени с суффиксом `.csv`). Если файла нет — вызвать `DVCManager.pull(path)`. Прочитать CSV через `pandas.read_csv(..., sep=None, engine="python")`. Построить схему: `{"columns": список колонок, "dtypes": список типов как строки}`. Сохранить в `data/datasets/{dataset_name}.schema.json`. Вернуть схему в ответе. Ошибки: 404 если датасет не найден, 400 если CSV пустой или ошибка.
-
-2. **GET /datasets/{dataset_name}/schema**  
-   Прочитать `data/datasets/{dataset_name}.schema.json` и вернуть JSON. Если файла нет — 404.
-
-Используй существующие константы `DATASETS_DIR`, `DVCManager`, стиль обработки ошибок и логирования как в остальном файле. После реализации удали TODO-комментарий в этом месте и запусти `make lint` и `make test`. При необходимости обнови API.md и CHANGELOG.md.
-
