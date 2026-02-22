@@ -86,6 +86,14 @@ def download_dataset(filename: str):
         raise HTTPException(status_code=400, detail=f"Download failed: {str(e)}")
 
 
+def _dataset_filepath(dataset_name: str) -> Path:
+    """Return the path to the dataset file."""
+    filepath = DATASETS_DIR / dataset_name
+    if not filepath.exists() and not dataset_name.endswith(".csv"):
+        filepath = DATASETS_DIR / (dataset_name + ".csv")
+    return filepath
+
+
 # TODO (реализовать агентом по плану plans/dataset_schema_feature.md и AGENTS.md):
 # - POST /datasets/{dataset_name}/infer_schema: DVC pull при необходимости, читать CSV, строить schema {columns, dtypes}, сохранять в data/datasets/{dataset_name}.schema.json, возвращать JSON.
 # - GET /datasets/{dataset_name}/schema: читать data/datasets/{dataset_name}.schema.json, возвращать JSON или 404.
@@ -104,7 +112,7 @@ async def train_model(
             f"Starting training: model_type={model_type}, dataset={dataset_path}"
         )
 
-        filepath = DATASETS_DIR / dataset_path
+        filepath = _dataset_filepath(dataset_path)
         try:
             DVCManager.pull(str(filepath))
         except Exception as e:
@@ -161,7 +169,7 @@ async def retrain_model(
 
         logger.info(f"Starting retrain: model_id={model_id}, dataset={dataset_path}")
 
-        filepath = DATASETS_DIR / dataset_path
+        filepath = _dataset_filepath(dataset_path)
         try:
             DVCManager.pull(str(filepath))
         except Exception as e:
@@ -266,7 +274,9 @@ async def list_models():
 
     except Exception as e:
         logger.error(f"Failed to list models: {str(e)}", exc_info=True)
-        raise HTTPException(status_code=400, detail=f"Failed to list models: {str(e)}")
+        raise HTTPException(
+            status_code=400, detail=f"Failed to list models: {str(e)}"
+        )
 
 
 @app.get("/models/{model_id}/info")
@@ -366,3 +376,66 @@ async def delete_dataset(filename: str):
         raise HTTPException(
             status_code=400, detail=f"Failed to delete dataset: {str(e)}"
         )
+
+
+def _dataset_filepath(dataset_name: str) -> Path:
+    """Return the path to the dataset file."""
+    filepath = DATASETS_DIR / dataset_name
+    if not filepath.exists() and not dataset_name.endswith(".csv"):
+        filepath = DATASETS_DIR / (dataset_name + ".csv")
+    return filepath
+
+
+@app.post("/datasets/{dataset_name}/infer_schema")
+def infer_dataset_schema(dataset_name: str):
+    """Infer schema of the dataset."""
+    try:
+        filepath = _dataset_filepath(dataset_name)
+        if not filepath.exists():
+            raise FileNotFoundError(f"Dataset {dataset_name} not found")
+
+        df = pd.read_csv(filepath, sep=None, engine="python")
+
+        if df is None or df.empty:
+            raise ValueError(f"Dataset is empty: {dataset_name}")
+
+        schema = {
+            "columns": list(df.columns),
+            "dtypes": [str(dtype) for dtype in df.dtypes],
+        }
+
+        with open(DATASETS_DIR / f"{dataset_name}.schema.json", "w") as file:
+            json.dump(schema, file)
+
+        return {"schema": schema}
+
+    except FileNotFoundError as e:
+        logger.error(f"File not found: {str(e)}")
+        raise HTTPException(status_code=404, detail=str(e))
+    except ValueError as e:
+        logger.error(f"Invalid input: {str(e)}")
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        logger.error(f"Infer schema failed: {str(e)}", exc_info=True)
+        raise HTTPException(status_code=400, detail=f"Infer schema failed: {str(e)}")
+
+
+@app.get("/datasets/{dataset_name}/schema")
+def get_dataset_schema(dataset_name: str):
+    """Get the schema of the dataset."""
+    try:
+        filepath = DATASETS_DIR / f"{dataset_name}.schema.json"
+        if not filepath.exists():
+            raise FileNotFoundError(f"Schema for {dataset_name} not found")
+
+        with open(filepath, "r") as file:
+            schema = json.load(file)
+
+        return {"schema": schema}
+
+    except FileNotFoundError as e:
+        logger.error(f"File not found: {str(e)}")
+        raise HTTPException(status_code=404, detail=str(e))
+    except Exception as e:
+        logger.error(f"Get schema failed: {str(e)}", exc_info=True)
+        raise HTTPException(status_code=400, detail=f"Get schema failed: {str(e)}")
